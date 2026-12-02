@@ -1,6 +1,18 @@
 // Envoi des erreurs du navigateur. Aucun identifiant : ni compte, ni cookie lu, ni stockage local.
 import { isNoise, LIMITS, scrubStack, scrubText } from "./scrub";
 import { shouldSend } from "./limit";
+import { isStaleDeployment, STALE_TEXT, STALE_TITLE } from "./stale";
+
+let staleShown = false;
+
+/** Version périmée : un message avec un bouton pour recharger, une seule fois, et rien d'envoyé à Admin › Erreurs. */
+function announceStale() {
+  if (staleShown) return;
+  staleShown = true;
+  void import("sonner").then(({ toast }) => toast(STALE_TITLE, {
+    description: STALE_TEXT, duration: Infinity, action: { label: "Recharger", onClick: () => location.reload() },
+  }));
+}
 
 /** Part des erreurs envoyées (1 = toutes, après le dédoublonnage par page). */
 export const SAMPLE_RATE = 1;
@@ -26,6 +38,10 @@ export function reportBody(kind: Kind, error: unknown, path: string) {
 export function reportError(kind: Kind, error: unknown) {
   try {
     if (typeof window === "undefined") return;
+    if (isStaleDeployment(error)) {
+      if (kind !== "react") announceStale();
+      return;
+    }
     // Le compteur repart à chaque page : une navigation côté client compte comme une nouvelle page
     if (location.pathname !== page) {
       page = location.pathname;

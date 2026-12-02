@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { AI_NOTICE } from "@/lib/ai-ui";
 import { IconAdd, IconAiScan, IconClose, IconDone, IconError, IconRefresh } from "@/lib/icons";
 import { dismissJob, type ImportJob, movePages, removePage, startPhotos } from "./import-jobs";
-import { MAX_PAGES } from "./photo-pages";
+import { MAX_PAGES, PHOTO_ACCEPT } from "./photo-pages";
 
 const pagesLabel = (n: number) => (n === 1 ? "1 page" : `${n} pages`);
 
@@ -41,7 +41,7 @@ function Thumbnails({ documentId, job, onAdd }: { documentId: string; job: Impor
       {job.total < MAX_PAGES && (
         <label className="flex h-20 w-15 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed border-input text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40">
           <Icon icon={IconAdd} label="Ajouter des pages" />
-          <input type="file" accept="image/*,application/pdf" capture="environment" multiple className="sr-only" onChange={(event) => { onAdd([...(event.target.files ?? [])]); event.target.value = ""; }} />
+          <input type="file" accept={PHOTO_ACCEPT} capture="environment" multiple className="sr-only" onChange={(event) => { onAdd([...(event.target.files ?? [])]); event.target.value = ""; }} />
         </label>
       )}
     </Sortable>

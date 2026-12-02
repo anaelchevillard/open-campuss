@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/action-form";
+import { HEIC_ACCEPT } from "@/lib/heic-client";
 import { sendFile } from "@/lib/upload-client";
 import { Icon } from "@/components/icon";
 import { IconCloudUpload } from "@/lib/icons";
@@ -35,7 +36,7 @@ export function DraftFiles({ docId }: { docId: string }) {
         <Icon icon={IconCloudUpload} className="text-muted-foreground" />
         <span className="grid"><span className="text-sm font-semibold">{progress ?? "Ajouter un PDF, une photo ou une page HTML"}</span>
         <span className="text-xs text-muted-foreground">50 Mo au plus par fichier</span></span>
-        <input type="file" name="draft-files" multiple accept="application/pdf,image/jpeg,image/png,image/webp,.html,.htm" capture={undefined} className="sr-only" disabled={progress !== null} onChange={(e) => { void send([...e.target.files!]); e.target.value = ""; }} />
+        <input type="file" name="draft-files" multiple accept={`application/pdf,image/jpeg,image/png,image/webp,${HEIC_ACCEPT},.html,.htm`} capture={undefined} className="sr-only" disabled={progress !== null} onChange={(e) => { void send([...e.target.files!]); e.target.value = ""; }} />
       </label>
       {error && <Notice tone="error">{error}</Notice>}
     </div>

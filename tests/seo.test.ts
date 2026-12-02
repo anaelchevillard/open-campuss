@@ -169,3 +169,21 @@ describe("proxy : noindex sur toute adresse non publique", () => {
     for (const p of ["/accueil", "/presentation", "/matieres", "/p/jeton-inconnu", "/d/abc", "/presentation/x", "/admin", "/llms.txt"]) expect(isIndexablePath(p)).toBe(false);
   });
 });
+
+describe("jsonLdDocument", () => {
+  it("regroupe plusieurs nœuds dans un seul objet avec @graph", async () => {
+    const { jsonLdDocument } = await import("@/components/json-ld");
+    const doc = jsonLdDocument([
+      { "@context": "https://schema.org", "@type": "Organization", name: "A" },
+      { "@context": "https://schema.org", "@type": "WebSite", name: "B" },
+    ]);
+    expect(doc["@context"]).toBe("https://schema.org");
+    expect(doc["@graph"]).toEqual([{ "@type": "Organization", name: "A" }, { "@type": "WebSite", name: "B" }]);
+  });
+
+  it("laisse un nœud seul inchangé", async () => {
+    const { jsonLdDocument } = await import("@/components/json-ld");
+    const node = { "@context": "https://schema.org", "@type": "BreadcrumbList" };
+    expect(jsonLdDocument(node)).toBe(node);
+  });
+});

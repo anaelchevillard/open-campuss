@@ -1,3 +1,4 @@
+import { HEIC_ACCEPT, isHeicFile, readableImage } from "@/lib/heic-client";
 import { looksScanned } from "@/lib/import-text";
 
 /** Une page à transcrire : l'image envoyée et sa vignette, toutes deux en data: (la CSP refuse blob:). */
@@ -23,9 +24,11 @@ function draw(source: CanvasImageSource, width: number, height: number, side: nu
 }
 
 /** Réduit la photo dans le navigateur : envoi plus rapide, moins de quota. */
-export async function photoPage(file: File, name = file.name): Promise<PhotoPage> {
+export async function photoPage(picked: File, name = picked.name): Promise<PhotoPage> {
+  // Photo HEIC d'iPhone : lue par Safari, convertie en JPEG par le serveur pour les autres navigateurs
+  const file = await readableImage(picked);
   const bitmap = await createImageBitmap(file).catch(() => {
-    throw new Error(`Impossible de lire « ${file.name} ». Utilise une photo JPEG ou PNG (sur iPhone, règle l’appareil photo sur « Le plus compatible »).`);
+    throw new Error(`Impossible de lire « ${picked.name} ». Utilise une photo JPEG, PNG ou HEIC.`);
   });
   const page = { id: nextId++, name, image: draw(bitmap, bitmap.width, bitmap.height, MAX_SIDE, 0.85), thumb: draw(bitmap, bitmap.width, bitmap.height, THUMB_SIDE, 0.6) };
   bitmap.close();
@@ -33,7 +36,10 @@ export async function photoPage(file: File, name = file.name): Promise<PhotoPage
 }
 
 export const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-export const isImage = (file: File) => file.type.startsWith("image/");
+/** Le HEIC arrive parfois sans type (Chrome, Firefox) : reconnu alors à son extension */
+export const isImage = (file: File) => file.type.startsWith("image/") || isHeicFile(file);
+/** Pour les sélecteurs « image/* » : certains systèmes n'y rangent pas le HEIC */
+export const PHOTO_ACCEPT = `image/*,${HEIC_ACCEPT},application/pdf`;
 
 type PdfDocument = { numPages: number; getPage(n: number): Promise<PdfPage> };
 type PdfPage = { getTextContent(): Promise<{ items: { str?: string }[] }>; getViewport(o: { scale: number }): { width: number; height: number }; render(o: { canvasContext: CanvasRenderingContext2D; viewport: unknown; canvas?: HTMLCanvasElement }): { promise: Promise<void> } };

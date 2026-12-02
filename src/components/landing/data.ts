@@ -1,7 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { and, count, countDistinct, eq, gt, gte, isNull, min, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { aiAvailable } from "@/lib/ai-available";
 import { listPrograms } from "@/lib/catalog";
 import { db, schema } from "@/lib/db";
@@ -32,11 +32,13 @@ async function counts() {
   return value;
 }
 
-async function nextExamDays() {
+/** Le prochain examen d'une licence ouverte : dans combien de jours, et s'il s'agit d'un partiel ou d'un contrôle continu. */
+async function nextExam(): Promise<{ days: number; kind: "partiel" | "cc" } | null> {
   const { exams, subjects, programs } = schema;
-  const [row] = await db.select({ at: min(exams.at) }).from(exams).innerJoin(subjects, eq(exams.subjectId, subjects.id))
-    .innerJoin(programs, eq(subjects.programId, programs.id)).where(and(eq(programs.active, true), gt(exams.at, new Date())));
-  return row?.at ? Math.ceil((new Date(row.at).getTime() - Date.now()) / 86_400_000) : null;
+  const [row] = await db.select({ at: exams.at, kind: exams.kind }).from(exams).innerJoin(subjects, eq(exams.subjectId, subjects.id))
+    .innerJoin(programs, eq(subjects.programId, programs.id)).where(and(eq(programs.active, true), gt(exams.at, new Date())))
+    .orderBy(asc(exams.at)).limit(1);
+  return row ? { days: Math.ceil((new Date(row.at).getTime() - Date.now()) / 86_400_000), kind: row.kind } : null;
 }
 
 export type ShotSize = { width: number; height: number };
@@ -51,9 +53,9 @@ async function shots(): Promise<Record<string, ShotSize>> {
 }
 
 export async function landingData() {
-  const [mode, closedMessage, domains, programs, ai, imports, raw, examDays, manifest] = await Promise.all([
+  const [mode, closedMessage, domains, programs, ai, imports, raw, exam, manifest] = await Promise.all([
     getSetting("registration.mode"), getSetting("registration.closedMessage"), getSetting("registration.autoApproveDomains"),
-    listPrograms(), aiAvailable(), featureOn("imports"), counts(), nextExamDays(), shots(),
+    listPrograms(), aiAvailable(), featureOn("imports"), counts(), nextExam(), shots(),
   ]);
   const open = programs.filter((p) => p.active).map((p) => p.name);
   const later = programs.filter((p) => !p.active).map((p) => p.name);
@@ -64,7 +66,7 @@ export async function landingData() {
     programs: { open, later },
     proofs: proofsOf(raw),
     ai: ai ? { provider: aiProvider(env.aiBaseUrl), imports } : null,
-    examDays,
+    exam,
     shots: manifest,
   };
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { BlockNoteSchema, createHeadingBlockSpec, defaultProps } from "@blocknote/core";
+import { BlockNoteSchema, createHeadingBlockSpec, createImageBlockSpec, defaultProps } from "@blocknote/core";
 import { createReactInlineMathSpec, createReactMathBlockSpec } from "@blocknote/math-block";
 import { createReactBlockSpec } from "@blocknote/react";
 import { useState } from "react";
 import { CALLOUT_KINDS, type CalloutKind, youtubeId } from "@/lib/blocks";
+import { HEIC_ACCEPT } from "@/lib/heic-client";
 import type { RichLanguage } from "@/lib/rich/languages";
 import { ArtifactBlock } from "./artifact-block";
 import { RichBlock } from "./rich-blocks";
@@ -55,10 +56,15 @@ const Tikz = richSpec("tikz", "tikz");
 const PlotBlock = richSpec("plot", "plot");
 const SvgFigure = richSpec("svgFigure", "svg-figure");
 
+/** Bloc image de BlockNote, dont le sélecteur propose aussi les photos HEIC (rendues en JPEG avant l'envoi : makeUploader). */
+const defaultImage = createImageBlockSpec();
+const image = { ...defaultImage, implementation: { ...defaultImage.implementation, meta: { ...defaultImage.implementation.meta, fileBlockAccept: ["image/*", ...HEIC_ACCEPT.split(",")] } } };
+
 /** Les mêmes blocs pour tous, en rédaction comme en révision. */
 export const campussSchema = BlockNoteSchema.create().extend({
   blockSpecs: {
     heading: createHeadingBlockSpec({ levels: [2, 3] }),
+    image,
     callout: Callout(),
     youtube: Youtube(),
     artifact: Artifact(),

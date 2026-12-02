@@ -29,10 +29,12 @@ describe("« Retirer la photo » arrive jusqu'au serveur", () => {
 });
 
 describe("Mauvaise image refusée dès le choix", () => {
-  it("type : JPEG, PNG, WebP et GIF seulement (pas de HEIC, pas de SVG)", () => {
+  it("type : JPEG, PNG, WebP, GIF et HEIC (converti avant lecture), pas de SVG", () => {
     expect(checkImageFile({ type: "image/jpeg", size: 2_000_000 })).toBeNull();
     expect(checkImageFile({ type: "image/webp", size: 10 })).toBeNull();
-    expect(checkImageFile({ type: "image/heic", size: 10 })).toMatch(/Format non pris en charge/);
+    expect(checkImageFile({ type: "image/heic", size: 10 })).toBeNull();
+    expect(checkImageFile({ name: "IMG_0001.HEIC", type: "", size: 10 })).toBeNull();
+    expect(checkImageFile({ name: "IMG_0001.png", type: "", size: 10 })).toMatch(/Format non pris en charge/);
     expect(checkImageFile({ type: "image/svg+xml", size: 10 })).toMatch(/Format/);
     expect(checkImageFile({ type: "application/pdf", size: 10 })).toMatch(/Format/);
   });

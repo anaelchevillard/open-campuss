@@ -11,6 +11,7 @@ import { Icon } from "@/components/icon";
 import { IconBold, IconClose, IconHighlight, IconImage, IconItalic, IconNote, IconStrike, IconUnderline } from "@/lib/icons";
 import { cn } from "cn";
 import { FRAME, useDocFrame } from "@/components/reading/doc-frame";
+import { HEIC_ACCEPT, readableImage } from "@/lib/heic-client";
 import { notesColumnWidth, notesInColumn } from "@/lib/reading-layout";
 import { SelectionToolbar } from "@/components/reading/selection-toolbar";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
@@ -142,7 +143,7 @@ function Composer({ placeholder, autoFocus, initial = "", onSave, onCancel, onPh
       {onPhoto && (
         <label title="Joindre une photo" className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted" onMouseDown={(event) => event.preventDefault()}>
           <Icon icon={IconImage} className="size-4" />
-          <input type="file" accept="image/*" aria-label="Joindre une photo à la note" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) onPhoto(file); event.target.value = ""; }} />
+          <input type="file" accept={`image/*,${HEIC_ACCEPT}`} aria-label="Joindre une photo à la note" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) onPhoto(file); event.target.value = ""; }} />
         </label>
       )}
     </div>
@@ -340,7 +341,7 @@ export function AnnotationLayer({ docId, initialSpace, initialRows, me, owner, s
     try {
       const spaceId = await ensureSpace(docId, space);
       setSpace(spaceId);
-      const response = await fetch(`/api/revision/images?space=${spaceId}`, { method: "POST", body: file });
+      const response = await fetch(`/api/revision/images?space=${spaceId}`, { method: "POST", body: await readableImage(file) });
       const data = await response.json().catch(() => ({})) as { id?: string; error?: string };
       if (!response.ok || !data.id) throw new Error(data.error ?? "La photo n’a pas pu être envoyée.");
       setDraft(null);

@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   if (Number(request.headers.get("content-length")) > MAX_IMAGE) return json({ error: "Image trop lourde (8 Mo maximum)." }, 413);
   const received = Buffer.from(await request.arrayBuffer());
   if (received.length > MAX_IMAGE) return json({ error: "Image trop lourde (8 Mo maximum)." }, 413);
-  if (!sniffInline(received.subarray(0, 16))?.startsWith("image/")) return json({ error: "Seules les images PNG, JPEG et WebP sont acceptées." }, 415);
+  if (!sniffInline(received.subarray(0, 16))?.startsWith("image/")) return json({ error: "Seules les images PNG, JPEG, WebP et HEIC sont acceptées." }, 415);
   await rateHit(key);
   let cleaned;
   try { cleaned = await cleanImage(received); } catch (error) {

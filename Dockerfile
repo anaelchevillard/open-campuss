@@ -29,6 +29,8 @@ COPY --from=build /app/collab.mjs ./collab.mjs
 # Rendu TikZ : le fil de rendu empaqueté et les fichiers du moteur TeX
 COPY --from=build /app/tikz-worker.mjs ./tikz-worker.mjs
 COPY --from=build /app/tikz ./tikz
+# Décodage des photos HEIC (iPhone) : libheif en WebAssembly, empaqueté avec son fil
+COPY --from=build /app/heic-worker.mjs ./heic-worker.mjs
 # Jeu de démonstration empaqueté (npm run demo:seed) : refuse toute base qui contient déjà des comptes
 COPY --from=build /app/seed-demo.mjs ./seed-demo.mjs
 # Points de montage : un volume Docker neuf hérite de ce propriétaire (l'application tourne sous node)

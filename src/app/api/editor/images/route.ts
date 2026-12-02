@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   let buffer: Buffer = received;
   let inlineType = sniffInline(received.subarray(0, 16));
   const isImage = inlineType?.startsWith("image/");
-  if (!inlineType || (cover && !isImage)) return json({ error: cover ? "Seules les images PNG, JPEG et WebP sont acceptées." : "Formats acceptés : images, vidéos MP4 ou WebM, audio, PDF." }, 415);
+  if (!inlineType || (cover && !isImage)) return json({ error: cover ? "Seules les images PNG, JPEG, WebP et HEIC sont acceptées." : "Formats acceptés : images, vidéos MP4 ou WebM, audio, PDF." }, 415);
   const heavyBody = demoUploadRefusal(received.length);
   if (heavyBody) return heavyBody;
   if (received.length > (isImage ? MAX_IMAGE : MAX_MEDIA)) return json({ error: isImage ? "Image trop lourde (8 Mo maximum)." : "Fichier trop lourd (16 Mo maximum)." }, 413);

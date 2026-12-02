@@ -77,7 +77,7 @@ export async function POST(_: NextRequest, { params }: Params) {
       // Un étudiant dépose des PDF et des images, reconnus à leur contenu et non à leur nom, et une page
       // HTML d'artefact : texte seulement, 5 Mo au plus, jamais affichée ici (/files la donne en téléchargement binaire)
       const htmlPage = !inlineType && isHtmlAttachment(upload.filename, await getHead(upload.objectKey, 8192), size);
-      if (admin.role !== "admin" && !inlineType && !htmlPage) throw new ContentError("Seuls les PDF, les photos (JPEG, PNG, WebP) et les pages HTML (5 Mo) sont acceptés.");
+      if (admin.role !== "admin" && !inlineType && !htmlPage) throw new ContentError("Seuls les PDF, les photos (JPEG, PNG, WebP, HEIC) et les pages HTML (5 Mo) sont acceptés.");
       const scanStatus = antivirusEnabled() ? "pending" as const : "skipped" as const;
       if (inlineType?.startsWith("image/")) {
         if (size > MAX_ATTACHED_IMAGE) throw new ContentError("Image trop lourde (32 Mo maximum).");

@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useCoarsePointer } from "@/hooks/use-media";
 import { applyFormat, insertAt, type Edit, type FormatKind } from "@/lib/card-format";
+import { HEIC_ACCEPT, readableImage } from "@/lib/heic-client";
 import { IconBold, IconBulletList, IconDone, IconError, IconFormula, IconImage, IconItalic, type IconData } from "@/lib/icons";
 import { CardText } from "./card-text";
 
@@ -38,7 +39,9 @@ function shortcutOf(event: KeyboardEvent): FormatKind | null {
   return null;
 }
 
-async function uploadCardImage(file: File): Promise<{ url: string } | { error: string }> {
+async function uploadCardImage(picked: File): Promise<{ url: string } | { error: string }> {
+  let file: File;
+  try { file = await readableImage(picked); } catch (problem) { return { error: (problem as Error).message }; }
   const response = await fetch("/api/cards/images", { method: "POST", body: file }).catch(() => null);
   if (!response) return { error: "Connexion perdue, réessaie." };
   const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
@@ -97,7 +100,7 @@ function SideField({ side, id, value, onChange, inputRef, onKeyDown, enterHint, 
           <Button type="button" variant="ghost" size="icon-sm" className="coarse:size-11" title="Image" aria-label="Ajouter une image" pending={uploading} onClick={() => fileRef.current?.click()}>
             <Icon icon={IconImage} size={16} />
           </Button>
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void pickImage(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" accept={`image/png,image/jpeg,image/webp,image/gif,${HEIC_ACCEPT}`} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void pickImage(e.target.files?.[0])} />
         </div>
       </div>
       <Textarea

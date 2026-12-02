@@ -12,8 +12,9 @@ const PRIVATE_PAGE = "private, no-store, max-age=0";
 const BASE_URL = () => process.env.BASE_URL ?? "https://campuss.fr";
 const BASE_ORIGIN = () => new URL(BASE_URL()).origin;
 
+// « text/plain » exact, sans charset : c'est la seule forme dont Next affiche le texte quand il répond à une action serveur
 function refuse(message: string, status: number) {
-  return new NextResponse(message, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  return new NextResponse(message, { status, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
 
 /**
@@ -85,7 +86,7 @@ function guard(request: NextRequest, host: string, contentOrigin: string | undef
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
-  // « / » est publique mais change avec la session (« Ouvrir Campuss » au lieu de l'inscription) : jamais gardée par un
+  // « / » est publique mais change avec la session (connecté, elle renvoie vers /accueil) : jamais gardée par un
   // cache partagé (Cloudflare, proxy), qui servirait la version d'une personne connectée à la suivante
   if (pathname === "/") {
     response.headers.set("Cache-Control", PRIVATE_PAGE);

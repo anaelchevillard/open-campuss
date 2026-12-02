@@ -22,6 +22,10 @@
           "name": "files",
           "accept": [
             "image/*",
+            "image/heic",
+            "image/heif",
+            ".heic",
+            ".heif",
             "application/pdf",
             ".pdf",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

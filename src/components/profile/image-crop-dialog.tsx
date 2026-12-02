@@ -8,6 +8,7 @@ import {
   checkImageFile, checkImageSize, clampCrop, cropRect, IMAGE_RULES, initialCrop, maxZoom, needsCrop, outputSize, panCrop, zoomCrop,
   type Crop, type ImageKind, type Rect,
 } from "@/lib/image-crop";
+import { readableImage } from "@/lib/heic-client";
 import { IconAdd, IconUiMinusSign } from "@/lib/icons";
 
 type Source = { bitmap: ImageBitmap; width: number; height: number };
@@ -42,10 +43,13 @@ export function useImagePick(kind: ImageKind, onReady: (image: Blob) => void | P
   const [source, setSource] = useState<Source | null>(null);
   const close = useCallback(() => setSource((current) => { current?.bitmap.close(); return null; }), []);
 
-  async function pick(file: File) {
+  async function pick(picked: File) {
     setError("");
-    const refused = checkImageFile(file);
+    const refused = checkImageFile(picked);
     if (refused) return setError(refused);
+    let file: File;
+    // Photo HEIC d'iPhone : lue par Safari, convertie en JPEG par le serveur pour les autres navigateurs
+    try { file = await readableImage(picked); } catch (problem) { return setError((problem as Error).message); }
     let image: Source;
     try { image = await readImage(file); } catch { return setError("Cette image n’a pas pu être lue. Utilise un JPEG, un PNG ou un WebP."); }
     const small = checkImageSize(image.width, image.height, kind);

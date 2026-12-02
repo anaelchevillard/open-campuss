@@ -7,6 +7,7 @@ import { startDraft } from "@/app/actions/connected";
 import { Icon } from "@/components/icon";
 import { IconAiScan, IconUpload } from "@/lib/icons";
 import { keepPendingFiles } from "@/lib/pending-files";
+import { PHOTO_ACCEPT } from "./photo-pages";
 import { toastError } from "@/lib/toast";
 
 /** Attend que la feuille ait rendu son entrée d'historique avant de naviguer : sinon son retour annulerait la navigation. */
@@ -49,11 +50,11 @@ export function PhotoEntry({ subjectId, variant = "sheet", onNavigate }: { subje
           <span className="text-sm text-muted-foreground">Tes notes deviennent un cours à relire</span>
         </span>
         {/* capture : au téléphone, un toucher ouvre directement l'appareil photo */}
-        <input type="file" accept="image/*,application/pdf" capture="environment" multiple disabled={busy} aria-label="Prendre une photo ou choisir un PDF" className="sr-only" onChange={onChange} />
+        <input type="file" accept={PHOTO_ACCEPT} capture="environment" multiple disabled={busy} aria-label="Prendre une photo ou choisir un PDF" className="sr-only" onChange={onChange} />
       </label>
       <label className="hidden min-h-11 w-fit cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-link coarse:inline-flex">
         <Icon icon={IconUpload} size={16} />Choisir un fichier
-        <input type="file" accept="image/*,application/pdf" multiple disabled={busy} className="sr-only" onChange={onChange} />
+        <input type="file" accept={PHOTO_ACCEPT} multiple disabled={busy} className="sr-only" onChange={onChange} />
       </label>
     </div>
   );

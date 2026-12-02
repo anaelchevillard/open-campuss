@@ -100,6 +100,8 @@ describe("nettoyage des données sensibles", () => {
     expect(isNoise("NEXT_REDIRECT", "at o (/_next/static/chunks/a.js:1:2)")).toBe(true);
     expect(isNoise("NEXT_HTTP_ERROR_FALLBACK;404", "")).toBe(true);
     expect(isNoise("NEXT_REDIRECTION manquée", "")).toBe(false);
+    // Script injecté par le navigateur intégré d'Instagram ou de Facebook sur Android
+    expect(isNoise("Error invoking postMessage: Java object is gone", "at sendDataToNative (iabjs://navigation_performance_logger_android:1:11722)")).toBe(true);
   });
 });
 

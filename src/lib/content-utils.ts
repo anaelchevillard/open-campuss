@@ -61,6 +61,9 @@ export function chooseEntry(paths: string[]): string {
   return [...(indexes.length ? indexes : pages)].sort((a, b) => depth(a) - depth(b) || a.localeCompare(b))[0];
 }
 
+/** Marques ISOBMFF d'une image HEIF codée en HEVC (photos d'iPhone, rafales) : la marque principale de la boîte ftyp. */
+const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]);
+
 /** Signature réelle du fichier : l'extension et le type annoncés ne sont jamais crus. */
 export function sniffInline(head: Uint8Array): string | null {
   const ascii = Buffer.from(head.subarray(0, 12)).toString("latin1");
@@ -69,6 +72,8 @@ export function sniffInline(head: Uint8Array): string | null {
   if (ascii.startsWith("\xff\xd8\xff")) return "image/jpeg";
   if (ascii.startsWith("RIFF") && ascii.slice(8, 12) === "WEBP") return "image/webp";
   if (ascii.startsWith("GIF8")) return "image/gif";
+  // HEIC : seulement en entrée, image-clean.ts le décode puis le réencode en JPEG
+  if (ascii.slice(4, 8) === "ftyp" && HEIC_BRANDS.has(ascii.slice(8, 12))) return "image/heic";
   if (ascii.slice(4, 8) === "ftyp") return ascii.slice(8, 11) === "M4A" ? "audio/mp4" : "video/mp4";
   if (ascii.startsWith("\x1aE\xdf\xa3")) return "video/webm";
   if (ascii.startsWith("OggS")) return "audio/ogg";

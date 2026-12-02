@@ -52,6 +52,8 @@ fonts/**/*.ttf
 
 # Construit par scripts/build-vendor.mjs
 /public/vendor/lib/
+# Construit par scripts/build-heic.mjs
+/heic-worker.mjs
 # Construits par scripts/build-tikz.mjs
 /tikz-worker.mjs
 /tikz/

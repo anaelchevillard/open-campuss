@@ -15,6 +15,7 @@ import { IPhoneFrame, SafariWindow, TabletFrame } from "@/components/landing/fra
 import { HeroPhone } from "@/components/landing/hero-phone";
 import { AiDemos, Devices, type Demo } from "@/components/landing/interactive";
 import { LandingFx } from "@/components/landing/landing-fx";
+import { examCountdown } from "@/components/landing/rules";
 import { Shot } from "@/components/landing/shot";
 import { Story } from "@/components/landing/story";
 import { TopBar, type Cta } from "@/components/landing/top-bar";
@@ -91,25 +92,25 @@ const HOME_PARAMS = ["q", "licence", "semestre"];
 
 /**
  * Rendue à la demande : figée au build, elle montrerait Campuss IA et les réglages tels qu’ils étaient ce jour-là. Elle
- * dépend aussi de la session (« Ouvrir Campuss ») : réponse privée, jamais en cache (proxy.ts, Cache-Control).
+ * dépend aussi de la session (redirection vers l'accueil des cours) : réponse privée, jamais en cache (proxy.ts, Cache-Control).
  */
 export default async function LandingPage({ searchParams }: PageProps<"/">) {
   await connection();
   const session = await loadSession();
-  const signedIn = Boolean(session);
   // Thème des réglages (compte ou cookie, comme le layout) : les captures suivent la page, pas seulement le système
   const theme = (session?.user.prefs ?? parsePrefs((await cookies()).get("campuss-prefs")?.value)).theme ?? null;
-  if (signedIn) {
+  // Connecté : la présentation ne lui apprend rien, on ouvre directement l'accueil des cours
+  if (session) {
     const params = await searchParams;
     const kept = new URLSearchParams();
     for (const key of HOME_PARAMS) if (typeof params[key] === "string") kept.set(key, params[key]);
-    if (kept.size) redirect(homeOf(`/?${kept}`));
+    redirect(kept.size ? homeOf(`/?${kept}`) : HOME);
   }
   const data = await landingData();
   const org = env.organization;
+  const sourceUrl = env.sourceUrl;
   const { shots, ai } = data;
-  // Connecté : l'action principale ouvre l'application, à la place de l'inscription
-  const cta: Cta = signedIn ? { href: HOME, label: "Ouvrir Campuss" } : ctaOf(data.registration);
+  const cta = ctaOf(data.registration);
   const shot = (name: string, alt: string, opts: { priority?: boolean; cover?: boolean; sizes?: string } = {}) => (shots[name] ? <Shot name={name} size={shots[name]} alt={alt} theme={theme} {...opts} /> : null);
   const phone = (name: string, alt: string) => (shots[name] ? <IPhoneFrame>{shot(name, alt, { cover: true })}</IPhoneFrame> : null);
 
@@ -144,11 +145,11 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
 
   // Une semaine d'étudiant, du lundi au partiel : ce que Campuss fait vraiment, écran par écran
   const story = [
-    { key: "tel-accueil", kicker: "Lundi matin", title: "Tu sais par où reprendre.", text: "L’accueil te montre la séance du jour et les cours que tu as commencés. Tout est rangé par licence, année, semestre et matière : deux clics jusqu’au bon chapitre.", alt: "L’accueil : la séance du jour et les cours à reprendre" },
-    { key: "tel-cours", kicker: "Mardi, après l’amphi", title: "Tu as manqué le CM ? Lis celui de ta promo.", text: "Si quelqu’un de ta licence a publié le cours, il est dans la matière, au bon chapitre. Tu surlignes, tu écris tes questions dans la marge : le cours reste intact, tes notes restent à toi.", alt: "Un cours avec un passage surligné" },
-    { key: "ia-fiches", kicker: "Jeudi soir", title: "Tes fiches reviennent juste avant l’oubli.", text: "Recto, verso, formules si besoin. La révision espacée te les ressort au bon moment. Tu as déjà des fiches ailleurs ? Importe un export d’Anki, de Quizlet ou un tableur.", alt: "Les fiches : à revoir, nouvelles, prévision de la semaine" },
-    { key: "tel-partiels", kicker: "Trois semaines avant", title: "Le partiel a une date, et toi un plan.", text: "Les partiels et les CC sont annoncés dans ta matière. Campuss compte les jours, te les rappelle et répartit tes révisions jour par jour. Un partiel blanc te dit où tu en es.", alt: "Le partiel de statistiques dans 12 jours et son plan de révision" },
-    { key: "tel-amis", kicker: "Le soir", title: "Tu révises avec tes amis.", text: "Ajoute-les par leur code ou leur nom, lancez-vous des défis, suivez vos séries. Tes révisions ne sont visibles que d’eux, et seulement si tu le veux.", alt: "La page Amis et une demande d’ami" },
+    { key: "tel-accueil", kicker: "Lundi matin", title: "Tu sais par où reprendre", text: "L’accueil te montre la séance du jour et les cours que tu as commencés. Tout est rangé par licence, année, semestre et matière : deux clics jusqu’au bon chapitre.", alt: "L’accueil : la séance du jour et les cours à reprendre" },
+    { key: "tel-cours", kicker: "Mardi, après l’amphi", title: "Tu as manqué le CM ? Lis celui de ta promo", text: "Si quelqu’un de ta licence a publié le cours, il est dans la matière, au bon chapitre. Tu surlignes, tu écris tes questions dans la marge : le cours reste intact, tes notes restent à toi.", alt: "Un cours avec un passage surligné" },
+    { key: "ia-fiches", kicker: "Jeudi soir", title: "Tes fiches reviennent juste avant l’oubli", text: "Recto, verso, formules si besoin. La révision espacée te les ressort au bon moment. Tu as déjà des fiches ailleurs ? Importe un export d’Anki, de Quizlet ou un tableur.", alt: "Les fiches : à revoir, nouvelles, prévision de la semaine" },
+    { key: "tel-partiels", kicker: "Trois semaines avant", title: "Le partiel a une date, et toi un plan", text: "Les partiels et les CC sont annoncés dans ta matière. Campuss compte les jours, te les rappelle et répartit tes révisions jour par jour. Un partiel blanc te dit où tu en es.", alt: "Le partiel de statistiques dans 12 jours et son plan de révision" },
+    { key: "tel-amis", kicker: "Le soir", title: "Tu révises avec tes amis", text: "Ajoute-les par leur code ou leur nom, lancez-vous des défis, suivez vos séries. Tes révisions ne sont visibles que d’eux, et seulement si tu le veux.", alt: "La page Amis et une demande d’ami" },
   ].filter((s) => shots[s.key]).map((s) => ({ ...s, screen: shot(s.key, s.alt, { cover: true }) }));
 
   const faq = faqOf(data, org);
@@ -182,13 +183,13 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
     <div className="lp-root">
       <JsonLd data={jsonLd} />
       <LandingFx />
-      <TopBar cta={cta} anchors={anchors} signedIn={signedIn} />
+      <TopBar cta={cta} anchors={anchors} />
       <main className="flex-1">
         {/* Héros : colonnes décalées, le titre en très grand ; le texte ne bouge pas (LCP) */}
         <section className={`${SECTION} grid items-center gap-x-10 gap-y-12 pt-24 pb-16 md:pt-28 lg:min-h-[min(100svh,56rem)] lg:grid-cols-12 lg:pb-20`}>
           <div className="lg:col-span-7">
             {org.short && <p className="lp-kicker">{org.short}</p>}
-            <h1 className="lp-h1 mt-5 text-balance">Les cours de ta licence, écrits par <em>ta promo</em>.</h1>
+            <h1 className="lp-h1 mt-5 text-balance">Les cours de ta licence, écrits par <em>ta promo</em></h1>
             <p className="lp-lede mt-8">Le CM de mardi que tu as manqué, le TD corrigé, le sujet du partiel de l’an dernier : sur Campuss, les étudiants de ta licence les publient, rangés par semestre et par matière, relus avant d’être en ligne. Toi, tu les lis, tu les annotes et tu les révises.</p>
             <div id="hero-cta" className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               {cta ? primary() : <><p className="w-full lp-muted">{data.registration.closedMessage}</p><Link href="/login" data-slot="button" className={cn(buttonVariants(), "lp-cta h-12 rounded-full px-7 text-base")}>Se connecter</Link></>}
@@ -207,7 +208,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
         {story.length > 0 && (
           <section id="semaine" className={`${SECTION} py-16 md:py-24`}>
             <p className="lp-rubric"><span>01</span><span>Une semaine avec Campuss</span></p>
-            <h2 className="lp-h2 lp-reveal mt-8 max-w-[14ch] text-balance">Du lundi matin au jour du partiel.</h2>
+            <h2 className="lp-h2 lp-reveal mt-8 max-w-[14ch] text-balance">Du lundi matin au jour du partiel</h2>
             <div className="mt-12 md:mt-16"><Story steps={story} /></div>
           </section>
         )}
@@ -216,7 +217,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
           <section className={`${SECTION} py-16 md:py-24`}>
             <p className="lp-rubric"><span>02</span><span>Sur ordinateur</span></p>
             <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end">
-              <h2 className="lp-h2 lp-reveal text-balance lg:col-span-7">Toute ta licence dans une fenêtre.</h2>
+              <h2 className="lp-h2 lp-reveal text-balance lg:col-span-7">Toute ta licence dans une fenêtre</h2>
               <p className="lp-reveal lp-lede lp-muted lg:col-span-5">Ctrl K cherche un cours, une fiche ou une matière sans lâcher le clavier. Les cours longs ont leur sommaire à côté du texte.</p>
             </div>
             <div className="lp-reveal mt-12 lg:-mr-24 xl:-mr-40">
@@ -229,7 +230,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
           <p className="lp-rubric"><span>03</span><span>Essaie</span></p>
           <div className="mt-8 grid items-center gap-12 lg:grid-cols-12">
             <div className="lp-reveal lg:col-span-5">
-              <h2 className="lp-h2 text-balance">Une fiche, ça se retourne.</h2>
+              <h2 className="lp-h2 text-balance">Une fiche, ça se retourne</h2>
               <p className="lp-lede lp-muted mt-6">Comme dans Réviser : retourne la fiche, puis lance-la à droite si tu la savais, à gauche sinon. Au clavier : Espace, puis les flèches.</p>
             </div>
             <div className="lp-reveal lg:col-span-6 lg:col-start-7"><Deck cards={DECK} /></div>
@@ -240,7 +241,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
           <p className="lp-rubric"><span>04</span><span>Lire</span></p>
           <div className="mt-8 grid gap-12 lg:grid-cols-12">
             <div className="lp-reveal lg:col-span-5">
-              <h2 className="lp-h2 text-balance">Lis comme tu lis le mieux.</h2>
+              <h2 className="lp-h2 text-balance">Lis comme tu lis le mieux</h2>
               <p className="lp-lede lp-muted mt-6">Police adaptée à la dyslexie, taille du texte, interligne, mode sombre : tes réglages valent pour tous les cours. Essaie sur un vrai passage :</p>
               <div className="mt-8"><FontSampler /></div>
             </div>
@@ -256,7 +257,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
         {provider && (
           <section id="campuss-ia" className={`${SECTION} py-16 md:py-24`}>
             <p className="lp-rubric"><span>05</span><span>Campuss IA</span></p>
-            <h2 className="lp-h2 lp-reveal mt-8 max-w-[18ch] text-balance">Prends tes notes en photo, Campuss IA en fait un cours.</h2>
+            <h2 className="lp-h2 lp-reveal mt-8 max-w-[18ch] text-balance">Prends tes notes en photo, Campuss IA en fait un cours</h2>
             <p className="lp-lede lp-muted lp-reveal mt-6">Elle propose, tu choisis. Rien n’est publié sans toi, ni sans relecture.</p>
             <div className="lp-reveal mt-12">
               <AiDemos
@@ -277,18 +278,18 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
 
         <section id="partager" className={`${SECTION} py-16 md:py-24`}>
           <p className="lp-rubric"><span>{provider ? "06" : "05"}</span><span>Partager</span></p>
-          <h2 className="lp-h2 lp-reveal mt-8 max-w-[16ch] text-balance">Tes notes peuvent servir à toute ta licence.</h2>
+          <h2 className="lp-h2 lp-reveal mt-8 max-w-[16ch] text-balance">Tes notes peuvent servir à toute ta licence</h2>
           <ol className="lp-steps lp-reveal mt-12">
-            <li><h3 className="lp-h3">Écris sur la page du cours, ou importe tes notes.</h3><p className="mt-2 lp-muted">Ce que tu vois en écrivant est ce que ta promo lira. L’enregistrement est automatique.</p></li>
-            <li><h3 className="lp-h3">Un délégué de ta licence le relit.</h3><p className="mt-2 lp-muted">Rien n’est en ligne avant. Tu déclares l’origine : tes notes, ton travail, ou un document de l’enseignant avec son accord écrit.</p></li>
-            <li><h3 className="lp-h3">Il est publié pour toute ta licence.</h3><p className="mt-2 lp-muted">On peut te dire merci. Tes paquets de fiches, eux, se publient pour ta promo en un bouton.</p></li>
+            <li><h3 className="lp-h3">Écris sur la page du cours, ou importe tes notes</h3><p className="mt-2 lp-muted">Ce que tu vois en écrivant est ce que ta promo lira. L’enregistrement est automatique.</p></li>
+            <li><h3 className="lp-h3">Un délégué de ta licence le relit</h3><p className="mt-2 lp-muted">Rien n’est en ligne avant. Tu déclares l’origine : tes notes, ton travail, ou un document de l’enseignant avec son accord écrit.</p></li>
+            <li><h3 className="lp-h3">Il est publié pour toute ta licence</h3><p className="mt-2 lp-muted">On peut te dire merci. Tes paquets de fiches, eux, se publient pour ta promo en un bouton.</p></li>
           </ol>
         </section>
 
         {shots["tel-accueil"] && shots["tablette-cours"] && shots["ordi-cours"] && (
           <section className={`${SECTION} py-16 md:py-24`}>
             <p className="lp-rubric"><span>{provider ? "07" : "06"}</span><span>Partout</span></p>
-            <h2 className="lp-h2 lp-reveal mt-8 text-balance">Sur ton téléphone, ta tablette, ton ordi.</h2>
+            <h2 className="lp-h2 lp-reveal mt-8 text-balance">Sur ton téléphone, ta tablette, ton ordi</h2>
             <div className="lp-reveal mt-10">
               <Devices panels={[
                 { value: "phone", label: "Téléphone", text: "Installe Campuss sur ton écran d’accueil et garde un cours pour le lire sans réseau, dans le tram ou à la BU.", visual: <div className="mx-auto w-64">{phone("tel-accueil", "L’accueil de Campuss sur téléphone")}</div> },
@@ -316,12 +317,12 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
 
         <section id="vie-privee" className={`${SECTION} py-16 md:py-24`}>
           <p className="lp-rubric"><span>·</span><span>Confiance</span></p>
-          <h2 className="lp-h2 lp-reveal mt-8 text-balance">Ce que Campuss n’est pas.</h2>
+          <h2 className="lp-h2 lp-reveal mt-8 text-balance">Ce que Campuss n’est pas</h2>
           <dl className="lp-not lp-reveal mt-12">
-            <div><dt>Un site de l’université.</dt><dd>{independenceText(org.university)} Il est fait bénévolement par des étudiants{inCity(org)}.</dd></div>
-            <div><dt>Une vitrine à pub.</dt><dd>Pas de publicité, pas de pisteur publicitaire, rien à vendre. La mesure d’audience est interne, et le suivi lié à ton compte n’a lieu que si tu l’acceptes.</dd></div>
-            <div><dt>Un dépôt sans contrôle.</dt><dd>Un cours proposé par un étudiant est relu avant sa publication et déclare son origine. Un enseignant peut demander un retrait.</dd></div>
-            <div><dt>Une boîte noire.</dt><dd>Campuss est open source et hébergé sur notre serveur. Tes données se téléchargent depuis ton compte.</dd></div>
+            <div><dt>Un site de l’université</dt><dd>{independenceText(org.university)} Il est fait bénévolement par des étudiants{inCity(org)}.</dd></div>
+            <div><dt>Une vitrine à pub</dt><dd>Pas de publicité, pas de pisteur publicitaire, rien à vendre. La mesure d’audience est interne, et le suivi lié à ton compte n’a lieu que si tu l’acceptes.</dd></div>
+            <div><dt>Un dépôt sans contrôle</dt><dd>Un cours proposé par un étudiant est relu avant sa publication et déclare son origine. Un enseignant peut demander un retrait.</dd></div>
+            <div><dt>Un code fermé</dt><dd>Campuss est open source : tout son code est public{sourceUrl ? <>, sur <a className={LINK} href={sourceUrl} rel="noopener">GitHub</a></> : null}. Il est hébergé sur notre serveur, et tes données se téléchargent depuis ton compte.</dd></div>
           </dl>
           <p className="lp-reveal mt-8 lp-muted"><Link className={LINK} href="/confidentialite">Lire la politique de confidentialité</Link> · Enseignant ? <Link className={LINK} href="/contact">Écris-nous</Link></p>
         </section>
@@ -329,7 +330,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
         <section id="questions" className={`${SECTION} grid gap-10 py-16 md:py-24 lg:grid-cols-12`}>
           <div className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
             <p className="lp-rubric"><span>·</span><span>Questions</span></p>
-            <h2 className="lp-h2 mt-8">On nous demande souvent.</h2>
+            <h2 className="lp-h2 mt-8">On nous demande souvent</h2>
           </div>
           <Accordion className="lp-reveal lg:col-span-8">
             {faq.map(([q, a]) => (
@@ -343,12 +344,12 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
 
         <section id="final-cta" className="lp-final mt-8">
           <div className={`${SECTION} grid gap-10 py-20 md:py-28 lg:grid-cols-12 lg:items-end`}>
-            <h2 className="lp-h1 text-balance lg:col-span-8">{data.examDays !== null ? `Premiers partiels dans ${data.examDays} jours.` : "Ta licence, tes cours, ta promo."}</h2>
+            <h2 className="lp-h1 text-balance lg:col-span-8">{data.exam ? examCountdown(data.exam) : "Ta licence, tes cours, ta promo"}</h2>
             <div className="lg:col-span-4">
-              {data.examDays !== null && <p className="text-xl text-[var(--muted-foreground)]">Commence à réviser maintenant.</p>}
+              {data.exam && <p className="text-xl text-[var(--muted-foreground)]">Commence à réviser maintenant.</p>}
               <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
                 {primary(true)}
-                {!signedIn && <Link className="lp-ghost" href="/login">{cta ? "J’ai déjà un compte" : "Se connecter"}</Link>}
+                <Link className="lp-ghost" href="/login">{cta ? "J’ai déjà un compte" : "Se connecter"}</Link>
               </div>
             </div>
           </div>
@@ -365,7 +366,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
             <p className="font-semibold">Le site</p>
             <ul className="mt-2 grid gap-1 text-muted-foreground [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-foreground">
               {anchors.filter((a) => a.href !== "#vie-privee").map((a) => <li key={a.href}><a href={a.href}>{a.label}</a></li>)}
-              <li>{signedIn ? <Link href={HOME}>Ouvrir Campuss</Link> : <Link href="/login">Se connecter</Link>}</li>
+              <li><Link href="/login">Se connecter</Link></li>
             </ul>
           </nav>
           <nav aria-label="Informations">

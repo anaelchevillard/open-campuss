@@ -1,3 +1,5 @@
+import { HEIC_ACCEPT, isHeicFile } from "./heic-client";
+
 /**
  * Choix et recadrage d'une image de profil (photo, bannière), côté navigateur (pur, testé).
  * Le fichier est refusé tout de suite s'il ne convient pas (type, poids, dimensions), avant tout envoi ;
@@ -22,9 +24,9 @@ export const IMAGE_RULES: Record<ImageKind, ImageRule> = {
   banner: { ratio: 4, minWidth: 600, minHeight: 150, outWidth: 1600, outHeight: 400, label: "La bannière" },
 };
 
-/** Formats que tous les navigateurs savent lire et que le serveur accepte (pas de HEIC, pas de SVG). */
+/** Formats que tous les navigateurs savent lire et que le serveur accepte (pas de SVG). Le HEIC est d'abord converti en JPEG (heic-client.ts). */
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
-export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
+export const IMAGE_ACCEPT = `${IMAGE_TYPES.join(",")},${HEIC_ACCEPT}`;
 /** Fichier d'origine, avant réduction dans le navigateur : au-delà, une photo de téléphone n'a aucune raison d'exister */
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 /** Même plafond que le serveur (image-clean.ts) : pas de bombe d'image décodée dans l'onglet */
@@ -34,8 +36,8 @@ export const MAX_ZOOM = 4;
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} Mo`;
 
 /** Avant toute lecture : type et poids. */
-export function checkImageFile(file: { type: string; size: number }): string | null {
-  if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) return "Format non pris en charge : choisis une image JPEG, PNG, WebP ou GIF.";
+export function checkImageFile(file: { name?: string; type: string; size: number }): string | null {
+  if (!(IMAGE_TYPES as readonly string[]).includes(file.type) && !isHeicFile({ name: file.name ?? "", type: file.type })) return "Format non pris en charge : choisis une image JPEG, PNG, WebP, GIF ou HEIC.";
   if (file.size > MAX_IMAGE_BYTES) return `Image trop lourde (${mb(file.size)}) : ${mb(MAX_IMAGE_BYTES)} au plus.`;
   if (file.size === 0) return "Ce fichier est vide.";
   return null;

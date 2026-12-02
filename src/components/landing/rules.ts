@@ -33,3 +33,9 @@ export function aiProvider(baseUrl: string) {
   ];
   return { name: known.find(([re]) => re.test(host))?.[1] ?? host, host };
 }
+
+/** Compte à rebours de la présentation, selon la nature du prochain examen (un CC n'est pas un partiel). */
+export function examCountdown({ days, kind }: { days: number; kind: "partiel" | "cc" }) {
+  const when = days <= 0 ? "aujourd’hui" : days === 1 ? "demain" : `dans ${days} jours`;
+  return kind === "cc" ? `Prochain contrôle continu ${when}` : `Premiers partiels ${when}`;
+}

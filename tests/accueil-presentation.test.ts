@@ -31,7 +31,9 @@ describe("« / » est la présentation, les cours vivent à /accueil", () => {
     expect(HOME).toBe("/accueil");
     const landing = read("src/app/page.tsx");
     expect(landing).toContain('publicMetadata({ path: "/"');
-    expect(landing).toContain('label: "Ouvrir Campuss"');
+    // Connecté, « / » ouvre l'accueil des cours au lieu de la présentation
+    expect(landing).toMatch(/if \(session\) \{[\s\S]*?redirect\(kept\.size \? homeOf\(`\/\?\$\{kept\}`\) : HOME\)/);
+    expect(landing).not.toContain("Ouvrir Campuss");
     expect(read("src/app/accueil/page.tsx")).toContain("requireUser()");
   });
 

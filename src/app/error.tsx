@@ -5,6 +5,7 @@ import { IndependenceNotice } from "@/components/independence";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { reportError } from "@/lib/errors/client";
+import { isStaleDeployment, STALE_TEXT, STALE_TITLE } from "@/lib/errors/stale";
 
 // Aucun détail technique affiché : Next ne transmet au navigateur qu'un identifiant d'erreur
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -12,6 +13,17 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   useEffect(() => {
     if (!error.digest) reportError("react", error);
   }, [error]);
+  const stale = isStaleDeployment(error);
+  if (stale) {
+    return (
+      <main className="mx-auto max-w-md px-4 pt-[14vh]">
+        <Logo className="mb-8 h-7 w-auto" />
+        <h1 className="display-2">{STALE_TITLE}</h1>
+        <p className="mb-5 mt-1 text-muted-foreground">{STALE_TEXT}</p>
+        <Button onClick={() => location.reload()}>Recharger la page</Button>
+      </main>
+    );
+  }
   return (
     <main className="mx-auto max-w-md px-4 pt-[14vh]">
       <Logo className="mb-8 h-7 w-auto" />

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
-import { aiProvider, proofsOf, roundDown } from "@/components/landing/rules";
+import { describe, expect, it, test } from "vitest";
+import { aiProvider, examCountdown, proofsOf, roundDown } from "@/components/landing/rules";
 
 describe("chiffres de la présentation", () => {
   test("arrondit vers le bas, jamais vers le haut", () => {
@@ -88,5 +88,17 @@ describe("présentation : sobriété et thème", () => {
     const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
     const soft = walk(join(process.cwd(), "src")).filter((file) => /<Link[^>]*href=\{?"\/"/.test(readFileSync(file, "utf8")));
     expect(soft).toEqual([]);
+  });
+});
+
+describe("examCountdown", () => {
+  it("parle de contrôle continu quand le prochain examen en est un", () => {
+    expect(examCountdown({ days: 4, kind: "cc" })).toBe("Prochain contrôle continu dans 4 jours");
+    expect(examCountdown({ days: 1, kind: "cc" })).toBe("Prochain contrôle continu demain");
+  });
+  it("parle de partiels sinon, sans « 1 jours »", () => {
+    expect(examCountdown({ days: 12, kind: "partiel" })).toBe("Premiers partiels dans 12 jours");
+    expect(examCountdown({ days: 1, kind: "partiel" })).toBe("Premiers partiels demain");
+    expect(examCountdown({ days: 0, kind: "partiel" })).toBe("Premiers partiels aujourd’hui");
   });
 });

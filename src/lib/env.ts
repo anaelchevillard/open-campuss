@@ -16,6 +16,8 @@ export const env = {
   get organization(): Organization {
     return { name: read("ORGANIZATION_NAME"), short: read("ORGANIZATION_SHORT"), city: read("ORGANIZATION_CITY"), university: read("UNIVERSITY_NAME") };
   },
+  /** Dépôt public du code, cité par la présentation. Vide : pas de lien. */
+  get sourceUrl() { const url = read("SOURCE_URL"); return /^https:\/\//.test(url) ? url : ""; },
   get baseUrl() { return read("BASE_URL", "https://campuss.fr").replace(/\/$/, ""); },
   get databaseUrl() { return read("DATABASE_URL"); },
   get secretKey() {

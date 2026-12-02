@@ -15,7 +15,7 @@ type Anchor = { href: string; label: string };
  * Au téléphone, l'action principale descend dans une barre collée en bas dès que le bouton du héros sort de l'écran,
  * et disparaît sur l'appel final.
  */
-export function TopBar({ cta, anchors, signedIn = false }: { cta: Cta; anchors: Anchor[]; signedIn?: boolean }) {
+export function TopBar({ cta, anchors }: { cta: Cta; anchors: Anchor[] }) {
   const sentinel = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [dock, setDock] = useState(false);
@@ -53,7 +53,7 @@ export function TopBar({ cta, anchors, signedIn = false }: { cta: Cta; anchors: 
             {anchors.map((a) => <a key={a.href} href={a.href} className="lp-bar-link">{a.label}</a>)}
           </nav>
           {/* Connecté : pas de « Se connecter » ; au téléphone, où le bouton est masqué, un lien ouvre l'application */}
-          {signedIn ? cta && <Link href={cta.href} className="lp-bar-link md:hidden">{cta.label}</Link> : <Link href="/login" className="lp-bar-link">Se connecter</Link>}
+          <Link href="/login" className="lp-bar-link">Se connecter</Link>
           {cta && <Link href={cta.href} data-slot="button" className={cn(buttonVariants(), "lp-cta ml-2 hidden h-10 rounded-full px-5 md:inline-flex")}>{cta.label}</Link>}
         </div>
       </header>

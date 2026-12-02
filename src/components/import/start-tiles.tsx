@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { markdownToBlocks } from "@/lib/blocks";
 import { courseTemplate } from "@/lib/course-template";
+import { HEIC_ACCEPT } from "@/lib/heic-client";
 import { IconAiScan, IconCloudUpload, IconFile, IconUpload, type IconData } from "@/lib/icons";
 import { keepPendingFiles, takePendingFiles } from "@/lib/pending-files";
 import { toastError } from "@/lib/toast";
 import { ImportProgress } from "./import-progress";
 import { clearPrepared, failJob, importFile, importSource, type ImportTarget, prepareJob, type Provider, queuePhotos, setImportTarget, useImportJob } from "./import-jobs";
-import { isImage, isPdf, MAX_PAGES, type PhotoPage, photoPage, readPdf } from "./photo-pages";
+import { isImage, isPdf, MAX_PAGES, PHOTO_ACCEPT, type PhotoPage, photoPage, readPdf } from "./photo-pages";
 import { PROVIDER_ICON, PROVIDER_LABEL, SourcePicker, startHref } from "./source-picker";
 import { type ImportStatus, useImportStatus } from "./use-import-status";
 
@@ -168,11 +169,11 @@ export function StartTiles({ documentId, depart, subjectId, onStarted, target, c
               <span className="text-sm text-muted-foreground">Tes notes deviennent un cours à relire</span>
             </span>
             {/* capture : au téléphone, un toucher ouvre directement l'appareil photo */}
-            <input type="file" accept="image/*,application/pdf" capture="environment" multiple aria-label="Prendre une photo ou choisir un PDF" className="sr-only" onChange={choose} />
+            <input type="file" accept={PHOTO_ACCEPT} capture="environment" multiple aria-label="Prendre une photo ou choisir un PDF" className="sr-only" onChange={choose} />
           </label>
           <label className="hidden min-h-11 w-fit cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-link coarse:inline-flex">
             <Icon icon={IconUpload} size={16} />Choisir un fichier
-            <input type="file" accept="image/*,application/pdf" multiple className="sr-only" onChange={choose} />
+            <input type="file" accept={PHOTO_ACCEPT} multiple className="sr-only" onChange={choose} />
           </label>
         </div>
       )}
@@ -193,7 +194,7 @@ export function StartTiles({ documentId, depart, subjectId, onStarted, target, c
                 <Tooltip>
                   <TooltipTrigger render={<label className={tileClass} />}>
                     <TileBody icon={IconFile} title="Fichier" state={<><span className="coarse:hidden">ou dépose-le ici</span><span className="hidden coarse:inline">Word, PDF…</span></>} />
-                    <input ref={fileInput} type="file" multiple aria-label="Fichier à importer" accept={`${FILE_TYPES}${status.ocr ? ",image/*" : ""}`} className="sr-only" onChange={choose} />
+                    <input ref={fileInput} type="file" multiple aria-label="Fichier à importer" accept={`${FILE_TYPES}${status.ocr ? `,image/*,${HEIC_ACCEPT}` : ""}`} className="sr-only" onChange={choose} />
                   </TooltipTrigger>
                   <TooltipContent>{FORMATS}</TooltipContent>
                 </Tooltip>

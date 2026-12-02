@@ -70,7 +70,7 @@ export function AvatarRemove({ hasAvatar }: { hasAvatar: boolean }) {
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <div className="grid gap-0.5">
         <span className="text-sm font-semibold">Photo</span>
-        <span className="text-sm text-muted-foreground">Touche ta photo, en haut, pour la changer (JPEG, PNG ou WebP, 128 × 128 pixels au moins, recadrée en carré)</span>
+        <span className="text-sm text-muted-foreground">Touche ta photo, en haut, pour la changer (JPEG, PNG, WebP ou HEIC, 128 × 128 pixels au moins, recadrée en carré)</span>
       </div>
       {hasAvatar && <Button variant="ghost" className="text-muted-foreground" onClick={remove}>Retirer la photo</Button>}
     </div>

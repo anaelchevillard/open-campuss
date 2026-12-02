@@ -11,7 +11,7 @@ import { cleanImage, ImageRejected } from "@/lib/image-clean";
 import { OcrError, transcribeImage } from "@/lib/ocr";
 import { rateHit, rateLimited } from "@/lib/security";
 
-const body = z.object({ attest: z.literal(true), document: z.uuid(), image: z.string().max(16_000_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/) });
+const body = z.object({ attest: z.literal(true), document: z.uuid(), image: z.string().max(16_000_000).regex(/^data:image\/(jpeg|png|webp|heic|heif);base64,[A-Za-z0-9+/=]+$/) });
 
 /** Sur ses propres brouillons, dans la limite de son quota. L'image n'est pas conservée ; le texte reçu est normalisé comme une saisie. */
 export async function POST(request: Request) {

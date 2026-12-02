@@ -106,12 +106,14 @@ export function fingerprintInput(source: "server" | "client", name: string, mess
   return [source, name, normalizeMessage(message), ...normalizeFrames(stack)].join("|");
 }
 
-/** Bruit du navigateur sans intérêt : erreur d'un script d'une autre origine, boucle de ResizeObserver, extensions. */
+/** Bruit du navigateur sans intérêt : erreur d'un script d'une autre origine, boucle de ResizeObserver, extensions, navigateurs intégrés. */
 export function isNoise(message: string, stack: string) {
   // Contrôle de flux de Next (redirection d'une action serveur, 404) remonté dans le navigateur : pas une panne
   return /^Script error\.?$/i.test(message.trim())
     || /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK)\b/.test(message.trim())
     || /ResizeObserver loop/i.test(message)
     || /(chrome|moz|safari(?:-web)?)-extension:\/\//.test(stack)
+    // Navigateur intégré d'Instagram ou de Facebook (Android) : ses propres scripts, pas ceux du site
+    || /\biabjs:\/\//.test(stack)
     || (!message && !stack);
 }

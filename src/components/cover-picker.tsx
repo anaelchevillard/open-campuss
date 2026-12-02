@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cn } from "cn";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
+import { HEIC_ACCEPT, readableImage } from "@/lib/heic-client";
 import { IconImageAdd } from "@/lib/icons";
 
 /**
@@ -15,10 +16,11 @@ export function CoverPicker({ src, uploadUrl, onRemove }: { src: string | null; 
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function upload(file: File) {
+  async function upload(picked: File) {
     setBusy(true);
     setError("");
     try {
+      const file = await readableImage(picked);
       const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Cette image n’a pas pu être lue. Utilise un JPEG ou un PNG."); });
       const scale = Math.min(1, 1600 / bitmap.width);
       const canvas = document.createElement("canvas");
@@ -36,7 +38,7 @@ export function CoverPicker({ src, uploadUrl, onRemove }: { src: string | null; 
     }
     setBusy(false);
   }
-  const input = <input type="file" name="cover" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ""; }} />;
+  const input = <input type="file" name="cover" accept={`image/*,${HEIC_ACCEPT}`} className="sr-only" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ""; }} />;
   if (src) return (
     <div className="group/cover relative mb-6">
       {/* eslint-disable-next-line @next/next/no-img-element */}

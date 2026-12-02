@@ -31,6 +31,7 @@ import { SubjectPicker } from "@/components/subject-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserName } from "@/components/user-name";
 import { markdownToBlocks } from "@/lib/blocks";
+import { readableImage } from "@/lib/heic-client";
 import { takeSharedFiles } from "@/lib/share-client";
 import { keepPendingFiles } from "@/lib/pending-files";
 import { courseTemplate } from "@/lib/course-template";
@@ -50,8 +51,11 @@ export const frenchDictionary = {
   placeholders: { ...fr.placeholders, default: "Tape / pour insérer", emptyDocument: "Tape / pour insérer" },
 };
 
+/** Blocs d'image (choix, glisser-déposer, collage) : une photo HEIC est d'abord rendue lisible (JPEG), comme partout. */
 export function makeUploader(url: string, onError: (message: string) => void) {
-  return async (file: File) => {
+  return async (picked: File) => {
+    let file: File;
+    try { file = await readableImage(picked); } catch (problem) { onError((problem as Error).message); throw problem; }
     const response = await fetch(url, { method: "POST", body: file, headers: { "x-filename": encodeURIComponent(file.name) } });
     const data = await response.json().catch(() => ({})) as { url?: string; error?: string };
     if (!response.ok || !data.url) { onError(data.error ?? "Le fichier n’a pas pu être envoyé."); throw new Error("envoi refusé"); }
